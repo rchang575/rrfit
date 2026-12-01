@@ -89,7 +89,7 @@ def fit_qtls0(device: Device, weighted: bool = True, loss_space: bool = False):
 
     fig, (res_ax, data_ax) = plt.subplots(2, 1, sharex=True, height_ratios=(1, 4))
     #fig.suptitle(f"Device '{device.name}' (pitch {device.pitch}um) QTLS0 from Qi vs nbar")
-    nbar_interp = np.linspace(min(nbar), max(nbar), 101)
+    nbar_interp = np.geomspace(min(nbar), max(nbar), 301)
     qint_interp = Qivsnbar(nbar_interp,
                            result.best_values["qtls0"],
                            result.best_values["nc"],
