@@ -179,7 +179,7 @@ def fit_s21_v2(trace, plot=False, figsize=(12, 12), xpts=5, phase_err_threshold=
     s21 *= np.exp(-1j * 2 * np.pi * trace.frequency * trace.tau)
     radius_1, center_1 = fit_circle(s21)
 
-    s21_mag = np.log10(np.abs(s21))
+    s21_mag = 20 * np.log10(np.abs(s21))  # dB, as S21LogMagModel expects
     magfit_result = fit_magnitude(s21_mag, trace.frequency, plot=plot)
     fr_guess = magfit_result.params["fr"].value
     phi_guess = magfit_result.params["phi"].value

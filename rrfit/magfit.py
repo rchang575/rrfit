@@ -16,7 +16,7 @@ def fit_magnitude(s21_mag, f, plot=False) -> ModelResult:
     if plot:
         result.plot(
             datafmt=".",
-            xlabel="Frequency (MHz)",
+            xlabel="Frequency (Hz)",
             ylabel="|S21| (dB)",
             data_kws={"ms": 2, "c": "k"},
             fit_kws={"lw": 1.5, "c": "r"},

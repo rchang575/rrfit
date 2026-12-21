@@ -65,3 +65,47 @@ def test_fit_s21_returns_expected_parameters_for_synthetic_trace():
     assert fit_params["Ql"] > 0
     assert fit_params["absQc"] > 0
     assert np.isclose(fit_params["fr"], true_params["fr"], rtol=5e-4)
+
+
+def test_fit_s21_v2_magnitude_prefit_sees_db_on_deep_dip(monkeypatch):
+    """The |S21| pre-fit model is in dB; feeding it log10 broke deep dips.
+
+    Strongly overcoupled, high-|phi| resonator (like TALE04 damascene2 4p57),
+    whose dip is ~35 dB deep. With log10 input the pre-fit seeded Ql ~1.5x too
+    high and returned Qi ~10x too low.
+    """
+    import contextlib
+    import io
+
+    import rrfit.hangerfit as hangerfit
+    from rrfit.dataio import Trace
+
+    fr, absqc, phi, qi, tau = 5e9, 1.35e6, -1.02, 4.5e7, 50e-9
+    ql = 1 / (1 / qi + np.cos(phi) / absqc)
+    rng = np.random.default_rng(0)
+    f = fr + np.linspace(-10, 10, 401) * fr / ql / 2
+    s21 = rr_s21_hanger(f, fr, ql, absqc, phi, a=0.03, alpha=1.0, tau=-tau)
+    s21 = s21 + 6e-5 * (rng.normal(size=f.size) + 1j * rng.normal(size=f.size))
+    trace = Trace(
+        frequency=f, s21real=s21.real, s21imag=s21.imag, tau=tau,
+        power=-80.0, temperature=0.01, is_excluded=False,
+    )
+    trace.id = 0
+
+    captured = {}
+
+    def spy(s21_mag, freq, plot=False):
+        captured["s21_mag"] = s21_mag
+        captured["result"] = fit_magnitude(s21_mag, freq, plot=plot)
+        return captured["result"]
+
+    monkeypatch.setattr(hangerfit, "fit_magnitude", spy)
+    with contextlib.redirect_stdout(io.StringIO()):
+        hangerfit.fit_s21_v2(trace)
+
+    assert np.ptp(captured["s21_mag"]) > 20  # dB, not log10
+    params = captured["result"].params.valuesdict()
+    assert np.isclose(params["fr"], fr, rtol=1e-6)
+    assert np.isclose(params["Ql"], ql, rtol=0.1)
+    assert np.isclose(params["absQc"], absqc, rtol=0.1)
+    assert np.isclose(trace.Qi, qi, rtol=0.05)
